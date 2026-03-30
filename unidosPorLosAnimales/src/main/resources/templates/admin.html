@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administración - Unidos por Los Animales</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; padding: 20px; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #eee; padding-bottom: 10px; margin-bottom: 20px; }
+        .btn-danger { background-color: #f44336; color: white; border: none; padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+        .form-group { margin-bottom: 10px; }
+        input[type="text"], input[type="number"] { width: 100%; padding: 8px; margin-top: 5px; box-sizing: border-box; }
+        button { background-color: #4CAF50; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        th { background-color: #f2f2f2; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h2>Panel de Administración de Mascotas</h2>
+        <button class="btn-danger" onclick="cerrarSesion()">Cerrar Sesión</button>
+    </header>
+
+    <div style="background: #e9ecef; padding: 15px; border-radius: 5px; margin-bottom: 20px;">
+        <h3>Agregar Nueva Mascota</h3>
+        <div class="form-group"><input type="text" id="nombre" placeholder="Nombre"></div>
+        <div class="form-group"><input type="text" id="especie" placeholder="Especie"></div>
+        <div class="form-group"><input type="text" id="raza" placeholder="Raza"></div>
+        <div class="form-group"><input type="number" id="edad" placeholder="Edad"></div>
+        <div class="form-group"><input type="text" id="genero" placeholder="Género"></div>
+        <div class="form-group"><input type="text" id="ubicacion" placeholder="Ubicación"></div>
+        <div class="form-group"><input type="text" id="estado" value="Disponible" placeholder="Estado"></div>
+        <button onclick="agregarMascota()">Guardar Mascota</button>
+    </div>
+
+    <h3>Listado de Mascotas</h3>
+    <table>
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Nombre</th>
+                <th>Especie</th>
+                <th>Ubicación</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody id="tabla-mascotas">
+            </tbody>
+    </table>
+</div>
+
+<script>
+    // 1. Verificamos la seguridad inmediatamente
+    const token = localStorage.getItem('jwt_token');
+    if (!token) {
+        alert("Acceso denegado. Debes iniciar sesión.");
+        window.location.href = '/login';
+    }
+
+    // 2. Si hay token, cargamos los datos
+    document.addEventListener("DOMContentLoaded", cargarMascotasAdmin);
+
+    async function cargarMascotasAdmin() {
+        const response = await fetch('/api/public/mascotas');
+        const mascotas = await response.json();
+        const tbody = document.getElementById('tabla-mascotas');
+        tbody.innerHTML = '';
+
+        mascotas.forEach(m => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${m.id}</td>
+                    <td>${m.nombre}</td>
+                    <td>${m.especie}</td>
+                    <td>${m.ubicacion}</td>
+                    <td>
+                        <button class="btn-danger" onclick="eliminarMascota(${m.id})">Eliminar</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    async function agregarMascota() {
+        const nuevaMascota = {
+            nombre: document.getElementById('nombre').value,
+            especie: document.getElementById('especie').value,
+            raza: document.getElementById('raza').value,
+            edad: document.getElementById('edad').value,
+            genero: document.getElementById('genero').value,
+            ubicacion: document.getElementById('ubicacion').value,
+            estadoAdopcion: document.getElementById('estado').value
+        };
+
+        // LLAMADA PRIVADA: adjunta el Token JWT en los headers
+        const response = await fetch('/api/mascotas', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': 'Bearer ' + token
+            },
+            body: JSON.stringify(nuevaMascota)
+        });
+
+        if (response.ok) {
+            alert("Mascota agregada!");
+            cargarMascotasAdmin(); // Recargar la tabla
+        } else {
+            alert("Error al agregar. Verifica tus permisos.");
+        }
+    }
+
+    async function eliminarMascota(id) {
+        if(confirm("¿Seguro que deseas eliminar esta mascota?")) {
+            // LLAMADA PRIVADA: Requiere Token
+            const response = await fetch(`/api/mascotas/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': 'Bearer ' + token }
+            });
+
+            if (response.ok) {
+                cargarMascotasAdmin();
+            } else {
+                alert("Error al eliminar.");
+            }
+        }
+    }
+
+    function cerrarSesion() {
+        localStorage.removeItem('jwt_token'); // Tiramos la "pulsera VIP" a la basura
+        window.location.href = '/'; // Redirigimos al inicio
+    }
+</script>
+
+</body>
+</html>

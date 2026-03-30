@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catálogo - Unidos por Los Animales</title>
+    <style>
+        body { font-family: Arial, sans-serif; background-color: #f4f4f9; margin: 0; padding: 20px; }
+        header { display: flex; justify-content: space-between; align-items: center; background-color: #4CAF50; color: white; padding: 10px 20px; border-radius: 8px; margin-bottom: 20px;}
+        header a { color: white; text-decoration: none; font-weight: bold; background-color: #333; padding: 8px 15px; border-radius: 4px;}
+        .busqueda { margin-bottom: 20px; background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .mascotas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px; }
+        .mascota-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        .mascota-card img { max-width: 100%; height: 200px; object-fit: cover; border-radius: 4px; }
+        .mascota-card h3 { margin: 10px 0 5px; color: #333; }
+        .mascota-card p { margin: 5px 0; color: #666; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>Unidos por Los Animales 🐾</h1>
+    <a href="/login">Ingreso Personal</a>
+</header>
+
+<div class="busqueda">
+    <h3>Buscar Mascotas</h3>
+    <input type="text" id="filtroEspecie" placeholder="Especie (Ej: Perro, Gato)">
+    <input type="text" id="filtroUbicacion" placeholder="Ubicación">
+    <button onclick="buscarMascotas()" style="padding: 8px; cursor: pointer;">Buscar</button>
+    <button onclick="cargarMascotas()" style="padding: 8px; cursor: pointer;">Ver Todas</button>
+</div>
+
+<div class="mascotas-grid" id="catalogo">
+    <p>Cargando mascotas...</p>
+</div>
+
+<script>
+    // Al cargar la página, traemos todas las mascotas usando nuestra API Pública
+    document.addEventListener("DOMContentLoaded", cargarMascotas);
+
+    async function cargarMascotas() {
+        try {
+            const response = await fetch('/api/public/mascotas');
+            const mascotas = await response.json();
+            mostrarMascotas(mascotas);
+        } catch (error) {
+            console.error('Error al cargar mascotas:', error);
+        }
+    }
+
+    async function buscarMascotas() {
+        const especie = document.getElementById('filtroEspecie').value;
+        const ubicacion = document.getElementById('filtroUbicacion').value;
+        
+        let url = `/api/public/mascotas/buscar?`;
+        if (especie) url += `especie=${especie}&`;
+        if (ubicacion) url += `ubicacion=${ubicacion}`;
+
+        try {
+            const response = await fetch(url);
+            const mascotas = await response.json();
+            mostrarMascotas(mascotas);
+        } catch (error) {
+            console.error('Error al buscar mascotas:', error);
+        }
+    }
+
+    function mostrarMascotas(mascotas) {
+        const catalogo = document.getElementById('catalogo');
+        catalogo.innerHTML = ''; // Limpiamos el contenedor
+
+        if (mascotas.length === 0) {
+            catalogo.innerHTML = '<p>No se encontraron mascotas.</p>';
+            return;
+        }
+
+        mascotas.forEach(mascota => {
+            const card = document.createElement('div');
+            card.className = 'mascota-card';
+            card.innerHTML = `
+                <img src="${mascota.fotoUrl || 'https://via.placeholder.com/250x200?text=Sin+Foto'}" alt="${mascota.nombre}">
+                <h3>${mascota.nombre}</h3>
+                <p><strong>Especie:</strong> ${mascota.especie} (${mascota.raza})</p>
+                <p><strong>Edad:</strong> ${mascota.edad} años | <strong>Género:</strong> ${mascota.genero}</p>
+                <p>📍 ${mascota.ubicacion}</p>
+                <p style="color: ${mascota.estadoAdopcion === 'Disponible' ? 'green' : 'orange'}; font-weight: bold;">
+                    ${mascota.estadoAdopcion}
+                </p>
+            `;
+            catalogo.appendChild(card);
+        });
+    }
+</script>
+
+</body>
+</html>
